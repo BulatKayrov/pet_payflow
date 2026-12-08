@@ -27,6 +27,7 @@ class StatusEnum(StrEnum):
 
 
 class Payments(DateTimeMixin, Base):
+    __tablename__ = "payments"
 
     amount: Mapped[Decimal] = mapped_column(Numeric(precision=12, scale=2))
     currency: Mapped[str]

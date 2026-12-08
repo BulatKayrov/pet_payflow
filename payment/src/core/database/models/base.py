@@ -13,6 +13,6 @@ class Base(DeclarativeBase):
         server_default=text("gen_random_uuid()"),
     )
 
-    @declared_attr.directive
-    def __tablename__(cls) -> str:
-        return cls.__name__.lower() + "s"
+    # @declared_attr.directive
+    # def __tablename__(cls) -> str:
+    #     return cls.__name__.lower() + "s"
