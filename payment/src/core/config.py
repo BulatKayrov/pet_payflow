@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str = "admin"
     POSTGRES_PORT: int = 5432
     POSTGRES_HOST: str = "localhost"
+    POOL_SIZE: int = 2
+    MAX_OVERFLOW: int = 5
+    POOL_TIMEOUT: int = 30
+    POOL_RECYCLE: int = 1800
+    POOL_PRE_PING: bool = True
+    DB_DEBUG: bool = False
 
     @property
     def db_url(self):

@@ -9,6 +9,11 @@ engine = create_async_engine(
     url=settings.db_url,
     future=True,
     pool_pre_ping=True,
+    pool_size=settings.POOL_SIZE,
+    max_overflow=settings.MAX_OVERFLOW,
+    pool_timeout=settings.POOL_TIMEOUT,
+    pool_recycle=settings.POOL_RECYCLE,
+    echo=settings.db_debug,
 )
 
 
