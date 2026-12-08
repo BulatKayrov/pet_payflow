@@ -1,21 +1,23 @@
 services:
 
-#  postgres:
-#    image: postgres:16-alpine
-#    container_name: payment_db
-#    environment:
-#      POSTGRES_DB: ${DB__POSTGRES_DB}
-#      POSTGRES_USER: ${DB__POSTGRES_USER}
-#      POSTGRES_PASSWORD: ${DB__POSTGRES_PASSWORD}
-#    ports:
-#      - "${DB__POSTGRES_PORT}:5432"
-##    volumes:
-##      - ./pg_data:/var/lib/postgresql/data
-#    healthcheck:
-#      test: [ "CMD-SHELL", "pg_isready -U ${DB__POSTGRES_USER} -d ${DB__POSTGRES_DB}" ]
-#      interval: 5s
-#      timeout: 5s
-#      retries: 5
+  postgres:
+    image: postgres:16-alpine
+    container_name: payment_db
+    env_file:
+      - ./.env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+#    volumes:
+#      - ./pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 
   payment:

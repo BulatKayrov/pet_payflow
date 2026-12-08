@@ -1,0 +1,38 @@
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
+
+BASE_DIR = Path(__file__).resolve().parent.parent  # src
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BASE_DIR.parent / ".env",
+        case_sensitive=False,
+    )
+    # app
+    APP_PORT: int = 8080
+    APP_HOST: str = "0.0.0.0"
+    APP_WORKERS: int = 1
+
+    # Postgres
+    POSTGRES_DB: str = "payment"
+    POSTGRES_USER: str = "admin"
+    POSTGRES_PASSWORD: str = "admin"
+    POSTGRES_PORT: int = 5432
+    POSTGRES_HOST: str = "localhost"
+
+    @property
+    def db_url(self):
+        return URL.create(
+            drivername="postgresql+asyncpg",
+            username=self.POSTGRES_USER,
+            password=self.POSTGRES_PASSWORD,
+            host=self.POSTGRES_HOST,
+            port=self.POSTGRES_PORT,
+            database=self.POSTGRES_DB,
+        )
+
+
+settings = Settings()
