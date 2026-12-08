@@ -29,3 +29,12 @@ services:
       - "${APP_PORT}:8000"
     env_file:
       - ./.env
+
+
+  mock_provider:
+    container_name: mock_app
+    build:
+      context: .
+    command: ./run_mock.sh
+    ports:
+      - "9999:9999"

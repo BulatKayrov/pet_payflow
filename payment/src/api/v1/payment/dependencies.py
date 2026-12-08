@@ -9,7 +9,7 @@ from services.payment_service import PaymentsService
 async_session = Annotated[AsyncSession, Depends(get_session)]
 
 
-def get_payment_service(session: async_session):
+def get_payment_service(session: async_session) -> PaymentsService:
     return PaymentsService(session=session)
 
 

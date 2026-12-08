@@ -5,19 +5,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import status
 
-from api.v1.payment.schemas import CreatePayments
+from api.v1.payment.schemas import CreatePayments, ResponsePayments
 from repositories.payments import SQLAlchemyPaymentRepository
-
-if TYPE_CHECKING:
-    from core.database.models import Payments
 
 
 class PaymentsService:
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repository = SQLAlchemyPaymentRepository(session=session)
 
-    async def create(self, data: CreatePayments) -> "Payments":
+    async def create_payment(self, data: CreatePayments) -> ResponsePayments:
         try:
             res = await self.repository.create(data)
         except IntegrityError:
@@ -26,12 +23,12 @@ class PaymentsService:
                 detail="Чуваак, такой ключ уже есть. Го другой плиз",
             )
         await self.session.commit()
-        return res
+        return ResponsePayments.model_validate(obj=res)
 
-    async def get_by_uuid(self, uuid: str) -> "Payments":
+    async def get_by_uuid(self, uuid: str) -> ResponsePayments:
         res = await self.repository.get_payment_by_uuid(uuid)
         if not res:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found"
             )
-        return res
+        return ResponsePayments.model_validate(obj=res)
