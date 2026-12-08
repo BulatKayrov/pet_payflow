@@ -31,11 +31,8 @@ class Payments(DateTimeMixin, Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(precision=12, scale=2))
     currency: Mapped[str]
     status: Mapped[StatusEnum] = mapped_column(
-        Enum(
-            StatusEnum,
-            name="payment_status",
-            values_callable=lambda v: v.value,
-        )
+        Enum(StatusEnum, name="payment_status", create_type=False),
+        default=StatusEnum.PENDING,
     )
     description: Mapped[str]
     idempotency_key: Mapped[str] = mapped_column(unique=True)

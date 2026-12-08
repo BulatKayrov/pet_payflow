@@ -32,7 +32,7 @@ class Settings(BaseSettings):
             host=self.POSTGRES_HOST,
             port=self.POSTGRES_PORT,
             database=self.POSTGRES_DB,
-        )
+        ).render_as_string(hide_password=False)
 
 
 settings = Settings()
