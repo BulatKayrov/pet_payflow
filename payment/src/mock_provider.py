@@ -11,7 +11,7 @@ app = FastAPI()
 @app.post("/process-payment")
 def process_payment():
     errors = [504, 500]
-    if random.random() < 0.10:
+    if random.random() < 0.40:
         if random.choice(errors) == 504:
             time.sleep(10)
             raise HTTPException(

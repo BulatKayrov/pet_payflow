@@ -32,3 +32,6 @@ class PaymentsService:
                 status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found"
             )
         return ResponsePayments.model_validate(obj=res)
+
+
+    

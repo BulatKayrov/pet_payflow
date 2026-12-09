@@ -6,8 +6,7 @@ from tenacity import (
     retry_if_exception,
 )
 
-
-result_tasks = {}
+from integrations.circuit_breaker import breaker
 
 
 def is_retryable(exc: Exception) -> bool:
@@ -22,22 +21,16 @@ class PaymentProviderClient:
     url = "http://mock_provider:9999/process-payment"
 
     @classmethod
+    @breaker
     @retry(
         reraise=True,
         stop=stop_after_attempt(3),
         wait=wait_exponential_jitter(initial=1, max=30),
         retry=retry_if_exception(is_retryable),
     )
-    async def _request(cls):
+    async def fetch_data(cls):
         async with httpx.AsyncClient() as client:
             response = await client.post(url=cls.url, timeout=5)
             response.raise_for_status()
+            print("Успех")
             return True
-
-    @classmethod
-    async def fetch_data(cls, payment_uuid: str):
-        try:
-            await cls._request()
-            result_tasks[payment_uuid] = {"status": "ok", "error": "ok"}
-        except Exception as exc:
-            result_tasks[payment_uuid] = {"status": "failed", "error": repr(exc)}
