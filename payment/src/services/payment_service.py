@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import status
@@ -33,5 +34,7 @@ class PaymentsService:
             )
         return ResponsePayments.model_validate(obj=res)
 
-
-    
+    async def update_status(self, uuid: str, error: bool) -> None:
+        res = await self.repository.update_payment_status(uuid, error)
+        await self.session.commit()
+        print(res)

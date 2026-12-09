@@ -6,6 +6,7 @@ from tenacity import (
     retry_if_exception,
 )
 
+from api.v1.payment.dependencies import payment_service
 from integrations.circuit_breaker import breaker
 
 
@@ -28,9 +29,11 @@ class PaymentProviderClient:
         wait=wait_exponential_jitter(initial=1, max=30),
         retry=retry_if_exception(is_retryable),
     )
-    async def fetch_data(cls):
+    async def fetch_data(cls, uuid: str, service):
         async with httpx.AsyncClient() as client:
             response = await client.post(url=cls.url, timeout=5)
-            response.raise_for_status()
-            print("Успех")
-            return True
+            try:
+                response.raise_for_status()
+                await service.update_status(uuid, True)
+            except httpx.HTTPStatusError as exc:
+                await service.update_status(uuid, False)

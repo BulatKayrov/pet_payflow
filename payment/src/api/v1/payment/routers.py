@@ -15,7 +15,8 @@ async def create_payment(
 ) -> ResponsePayments:
     """Принимаем платеж"""
     res = await service.create_payment(data=data)
-    background_tasks.add_task(PaymentProviderClient.fetch_data)
+    print(res.uuid)
+    background_tasks.add_task(PaymentProviderClient.fetch_data, str(res.uuid), service)
     return res
 
 
