@@ -6,7 +6,6 @@ from tenacity import (
     retry_if_exception,
 )
 
-from api.v1.payment.dependencies import payment_service
 from integrations.circuit_breaker import breaker
 
 
@@ -37,3 +36,4 @@ class PaymentProviderClient:
                 await service.update_status(uuid, True)
             except httpx.HTTPStatusError as exc:
                 await service.update_status(uuid, False)
+                raise

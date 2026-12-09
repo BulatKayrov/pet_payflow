@@ -32,11 +32,11 @@ class CircuitBreaker:
                         time.monotonic() - self.last_failure_time
                         < self.recovery_timeout
                     ):
-                        raise Exception("Circuit Breaker is OPEN")
+                        raise Exception("Circuit Breaker в OPEN")
                     self.state = "HALF_OPEN"
                 if self.state == "HALF_OPEN":
                     if self.probe_in_progress:
-                        raise Exception("Circuit Breaker is HALF_OPEN")
+                        raise Exception("Circuit Breaker в HALF_OPEN")
                     self.probe_in_progress = True
             try:
                 result = await func(*args, **kwargs)
@@ -69,10 +69,6 @@ class CircuitBreaker:
         return wrapper
 
 
-
 breaker = CircuitBreaker(
-    failure_threshold=0.20,
-    window_size=100,
-    minimum_requests=20,
-    recovery_timeout=10
+    failure_threshold=0.20, window_size=100, minimum_requests=20, recovery_timeout=10
 )
