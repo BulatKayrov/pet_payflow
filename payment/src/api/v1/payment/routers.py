@@ -24,3 +24,8 @@ async def create_payment(
 async def get_payment(uuid: str, service: payment_service) -> ResponsePayments:
     """Возвращаем детали платежа"""
     return await service.get_by_uuid(uuid=uuid)
+
+
+@router.get("/outbox/records")
+async def get_outbox_records(service: payment_service):
+    return await service.get_all_obx()

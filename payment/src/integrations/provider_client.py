@@ -33,7 +33,7 @@ class PaymentProviderClient:
             response = await client.post(url=cls.url, timeout=5)
             try:
                 response.raise_for_status()
-                await service.update_status(uuid, True)
-            except httpx.HTTPStatusError as exc:
                 await service.update_status(uuid, False)
+            except httpx.HTTPStatusError as exc:
+                await service.update_status(uuid, True)
                 raise

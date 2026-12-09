@@ -27,7 +27,7 @@ class SQLAlchemyPaymentRepository:
             .values(
                 status=StatusEnum.FAILED if error else StatusEnum.COMPLETED,
             )
-            .returning(Payments.uuid, Payments.status)
+            .returning(Payments)
         )
         res = await self.session.execute(stmt)
         return res.scalar_one_or_none()

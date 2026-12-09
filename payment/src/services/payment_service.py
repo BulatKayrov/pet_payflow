@@ -5,15 +5,18 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import status
+from watchfiles import awatch
 
 from api.v1.payment.schemas import CreatePayments, ResponsePayments
 from repositories.payments import SQLAlchemyPaymentRepository
+from repositories.outbox import SQLAlchemyOutboxRepository
 
 
 class PaymentsService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repository = SQLAlchemyPaymentRepository(session=session)
+        self.outbox_repo = SQLAlchemyOutboxRepository(session=session)
 
     async def create_payment(self, data: CreatePayments) -> ResponsePayments:
         try:
@@ -35,6 +38,14 @@ class PaymentsService:
         return ResponsePayments.model_validate(obj=res)
 
     async def update_status(self, uuid: str, error: bool) -> None:
-        res = await self.repository.update_payment_status(uuid, error)
-        await self.session.commit()
-        print(res)
+        async with self.session.begin():
+            payment_result = await self.repository.update_payment_status(uuid, error)
+            out_result = await self.outbox_repo.create(
+                event_type="Платеж",
+                payload=ResponsePayments.model_validate(obj=payment_result).model_dump(
+                    mode="json"
+                ),
+            )
+
+    async def get_all_obx(self):
+        return await self.outbox_repo.get_all()
