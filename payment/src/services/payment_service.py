@@ -1,3 +1,4 @@
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException
@@ -5,11 +6,15 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import status
-from watchfiles import awatch
 
 from api.v1.payment.schemas import CreatePayments, ResponsePayments
 from repositories.payments import SQLAlchemyPaymentRepository
 from repositories.outbox import SQLAlchemyOutboxRepository
+
+
+class PaymentType(StrEnum):
+    payment_completed = "payment.completed"
+    payment_failed = "payment.failed"
 
 
 class PaymentsService:
@@ -41,7 +46,11 @@ class PaymentsService:
         async with self.session.begin():
             payment_result = await self.repository.update_payment_status(uuid, error)
             out_result = await self.outbox_repo.create(
-                event_type="Платеж",
+                event_type=(
+                    PaymentType.payment_failed.value
+                    if error
+                    else PaymentType.payment_completed.value
+                ),
                 payload=ResponsePayments.model_validate(obj=payment_result).model_dump(
                     mode="json"
                 ),

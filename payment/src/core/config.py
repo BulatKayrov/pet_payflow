@@ -40,6 +40,9 @@ class Settings(BaseSettings):
             database=self.POSTGRES_DB,
         ).render_as_string(hide_password=False)
 
+    # kafka
+    BOOTSTRAP_SERVERS: str = "localhost:9092"
+
 
 settings = Settings()
 print(settings.db_url)
