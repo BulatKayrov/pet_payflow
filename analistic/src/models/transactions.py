@@ -12,7 +12,10 @@ class Transaction(DateTimeMixin, Base):
     __tablename__ = "transactions"
 
     payment_id: Mapped[UUID] = mapped_column(
-        primary_key=True, default=uuid4, unique=True
+        primary_key=True,
+        default=uuid4,
+        unique=True,
+        index=True,
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(precision=12, scale=2))
     event_type: Mapped[str]
