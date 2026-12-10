@@ -23,6 +23,12 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
 
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1" ]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
 
 
   postgres:
@@ -55,7 +61,10 @@ services:
     env_file:
       - ./.env
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
 
 
   mock_provider:

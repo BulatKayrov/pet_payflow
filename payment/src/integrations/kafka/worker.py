@@ -16,7 +16,7 @@ class SchemaSendMessage(BaseModel):
     amount: Decimal
     currency: str
     status: str
-    timestamp: dt.datetime = Field(default_factory=lambda: dt.now(dt.timezone.utc))
+    timestamp: dt.datetime = Field(default_factory=lambda: dt.datetime.now(dt.timezone.utc))
 
 
 class OutboxWorker:
