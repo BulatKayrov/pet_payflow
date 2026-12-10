@@ -4,7 +4,7 @@ import requests
 for i in range(100):
     data = {
         "amount": 100.50,
-        "currency": "string",
+        "currency": "RUB",
         "status": "PENDING",
         "description": "string",
         "idempotency_key": f"{i}",

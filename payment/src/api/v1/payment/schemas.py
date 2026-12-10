@@ -1,4 +1,5 @@
 from decimal import Decimal
+from enum import StrEnum
 from uuid import UUID
 
 from pydantic import BaseModel, Field, ConfigDict
@@ -6,19 +7,31 @@ from pydantic import BaseModel, Field, ConfigDict
 from core.database.models import StatusEnum
 
 
+class Currency(StrEnum):
+    RUB = "RUB"
+    USD = "USD"
+    EUR = "EUR"
+
+
 class CreatePayments(BaseModel):
     amount: Decimal = Field(
         gt=0,
         max_digits=12,
         decimal_places=2,
-        example=["100.500"],
+        examples=["100.50"],
     )
-    currency: str
+    currency: Currency
     status: StatusEnum
     description: str
     idempotency_key: str
 
 
-class ResponsePayments(CreatePayments):
+class ResponsePayments(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
     uuid: UUID
+    amount: Decimal
+    currency: str
+    status: StatusEnum
+    description: str
+    idempotency_key: str

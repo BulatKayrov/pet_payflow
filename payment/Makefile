@@ -1,4 +1,4 @@
-.PHONY: run alembic downgrade
+.PHONY: run alembic downgrade test test-db-up test-db-down
 
 run:
 	cd src && poetry run uvicorn main:main_app --reload
@@ -11,3 +11,17 @@ alembic:
 
 downgrade:
 	cd src && alembic downgrade -1
+
+TEST_COMPOSE := docker compose -f docker-compose.test.yaml
+export TEST_POSTGRES_PORT ?= 55432
+
+test: test-db-up
+	poetry run pytest -v $(args); status=$$?; \
+	$(MAKE) --no-print-directory test-db-down; \
+	exit $$status
+
+test-db-up:
+	$(TEST_COMPOSE) up -d --wait || ($(TEST_COMPOSE) down -v --remove-orphans; exit 1)
+
+test-db-down:
+	$(TEST_COMPOSE) down -v --remove-orphans

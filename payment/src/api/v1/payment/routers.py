@@ -1,5 +1,5 @@
 import structlog
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, status
 
 from integrations.circuit_breaker import CircuitBreakerOpenError
 from integrations.provider_client import PaymentProviderClient
@@ -24,7 +24,7 @@ async def process_payment(uuid: str, service) -> None:
             logger.info("payment.processing_finished")
 
 
-@router.post("")
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def create_payment(
     data: CreatePayments,
     service: payment_service,
