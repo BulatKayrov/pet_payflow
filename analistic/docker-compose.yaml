@@ -1,0 +1,40 @@
+services:
+
+
+  analytics-db:
+    image: postgres:16-alpine
+    container_name: analytics-db
+    env_file:
+      - ./.env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+#    volumes:
+#      - ./pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  analytics:
+    container_name: analytics-app
+    build:
+      context: .
+    command: ./run_app.sh
+    ports:
+      - "${APP_PORT}:8000"
+    env_file:
+      - ./.env
+    depends_on:
+      analytics-db:
+        condition: service_healthy
+#    healthcheck:
+#      test: [ "CMD-SHELL", "curl -fsS http://localhost:8000/v1/health/ready > /dev/null || exit 1" ]
+#      interval: 10s
+#      timeout: 5s
+#      retries: 3
+#      start_period: 20s
