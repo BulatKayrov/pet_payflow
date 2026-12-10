@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     # kafka
     BOOTSTRAP_SERVERS: str = "localhost:9092"
 
+    # logging
+    LOG_LEVEL: str = "INFO"
+    LOG_JSON: bool = True
+
 
 settings = Settings()
-print(settings.db_url)

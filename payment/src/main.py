@@ -1,25 +1,41 @@
 import asyncio
+import time
+import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+import structlog
+from aiokafka.admin import AIOKafkaAdminClient, NewTopic
+from aiokafka.errors import TopicAlreadyExistsError
+from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
 
-from api import router
 from core.config import settings
-from core.database.helper import session
-from integrations.kafka.producer import KafkaProducer
-from integrations.kafka.worker import OutboxWorker
+from core.logging import configure_logging
+
+configure_logging(level=settings.LOG_LEVEL, json_logs=settings.LOG_JSON)
+
+from api import router  # noqa: E402
+from core.database.helper import session  # noqa: E402
+from integrations.kafka.producer import KafkaProducer  # noqa: E402
+from integrations.kafka.worker import OutboxWorker  # noqa: E402
+
+logger = structlog.get_logger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    from aiokafka.admin import AIOKafkaAdminClient, NewTopic
+    logger.info(
+        "app.starting",
+        postgres=f"{settings.POSTGRES_HOST}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}",
+        kafka=settings.BOOTSTRAP_SERVERS,
+    )
 
     kafka = KafkaProducer(
         bootstrap_servers=settings.BOOTSTRAP_SERVERS,
     )
 
     await kafka.start()
+    logger.info("kafka.producer_started")
 
     admin = AIOKafkaAdminClient(
         bootstrap_servers=settings.BOOTSTRAP_SERVERS,
@@ -36,8 +52,9 @@ async def lifespan(app):
                 )
             ]
         )
+        logger.info("kafka.topic_ensured", topic="payments")
     except TopicAlreadyExistsError:
-        pass
+        logger.info("kafka.topic_already_exists", topic="payments")
     finally:
         await admin.close()
 
@@ -49,7 +66,9 @@ async def lifespan(app):
     task = asyncio.create_task(worker.run())
 
     app.state.kafka = kafka
+    logger.info("app.started")
     yield
+    logger.info("app.stopping")
     task.cancel()
 
     try:
@@ -58,9 +77,34 @@ async def lifespan(app):
         pass
 
     await kafka.stop()
+    logger.info("app.stopped")
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+@app.middleware("http")
+async def logging_context_middleware(request: Request, call_next):
+    """Привязывает request_id ко всем логам запроса (включая фоновые задачи)."""
+    structlog.contextvars.clear_contextvars()
+    request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
+    structlog.contextvars.bind_contextvars(
+        request_id=request_id,
+        method=request.method,
+        path=request.url.path,
+    )
+    started = time.perf_counter()
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    if not request.url.path.startswith("/v1/health"):
+        logger.info(
+            "http.request",
+            status_code=response.status_code,
+            duration_ms=round((time.perf_counter() - started) * 1000),
+        )
+    return response
+
+
 app.include_router(router)
 
 

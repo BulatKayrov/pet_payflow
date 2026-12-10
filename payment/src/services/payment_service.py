@@ -1,6 +1,7 @@
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+import structlog
 from fastapi import HTTPException
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
@@ -10,6 +11,8 @@ from fastapi import status
 from api.v1.payment.schemas import CreatePayments, ResponsePayments
 from repositories.payments import SQLAlchemyPaymentRepository
 from repositories.outbox import SQLAlchemyOutboxRepository
+
+logger = structlog.get_logger(__name__)
 
 
 class PaymentType(StrEnum):
@@ -27,6 +30,10 @@ class PaymentsService:
         try:
             res = await self.repository.create(data)
         except IntegrityError:
+            logger.warning(
+                "payment.duplicate_idempotency_key",
+                idempotency_key=data.idempotency_key,
+            )
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Чуваак, такой ключ уже есть. Го другой плиз",
@@ -55,6 +62,13 @@ class PaymentsService:
                     mode="json"
                 ),
             )
+        logger.info(
+            "payment.status_updated",
+            payment_id=uuid,
+            status=payment_result.status.value,
+            outbox_event_id=str(out_result.uuid),
+            event_type=out_result.event_type,
+        )
 
     async def get_all_obx(self):
         return await self.outbox_repo.get_all()

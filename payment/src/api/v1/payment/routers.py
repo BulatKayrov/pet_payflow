@@ -1,10 +1,27 @@
+import structlog
 from fastapi import APIRouter, BackgroundTasks
 
+from integrations.circuit_breaker import CircuitBreakerOpenError
 from integrations.provider_client import PaymentProviderClient
 from .dependencies import payment_service
 from .schemas import CreatePayments, ResponsePayments
 
 router = APIRouter()
+logger = structlog.get_logger(__name__)
+
+
+async def process_payment(uuid: str, service) -> None:
+    """Фоновая отправка платежа провайдеру (ретраи + Circuit Breaker внутри)."""
+    with structlog.contextvars.bound_contextvars(payment_id=uuid):
+        logger.info("payment.processing_started")
+        try:
+            await PaymentProviderClient.fetch_data(uuid, service)
+        except CircuitBreakerOpenError:
+            logger.error("payment.processing_rejected_by_circuit_breaker")
+        except Exception as exc:
+            logger.error("payment.processing_failed", error=exc.__class__.__name__)
+        else:
+            logger.info("payment.processing_finished")
 
 
 @router.post("")
@@ -15,8 +32,14 @@ async def create_payment(
 ) -> ResponsePayments:
     """Принимаем платеж"""
     res = await service.create_payment(data=data)
-    print(res.uuid)
-    background_tasks.add_task(PaymentProviderClient.fetch_data, str(res.uuid), service)
+    logger.info(
+        "payment.created",
+        payment_id=str(res.uuid),
+        idempotency_key=res.idempotency_key,
+        amount=str(res.amount),
+        currency=res.currency,
+    )
+    background_tasks.add_task(process_payment, str(res.uuid), service)
     return res
 
 
