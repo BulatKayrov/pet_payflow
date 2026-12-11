@@ -26,34 +26,43 @@ class PaymentEventConsumer:
     async def start(self):
         await self.consumer.start()
 
-    async def run_loop(self) -> None:
-        try:
-            async for msg in self.consumer:
-                try:
-                    msg_schema = PaymentEvent.model_validate(msg.value)
-                    async with session() as async_session:
-                        service = TransactionService(async_session)
-                        processed = await service.process_event(
-                            event_id=msg_schema.event_id,
-                            transaction_data=msg_schema.model_dump(
-                                include={
-                                    "payment_id",
-                                    "amount",
-                                    "event_type",
-                                    "status",
-                                    "currency",
-                                }
-                            ),
-                        )
-                    if not processed:
-                        logger.warning("Повторное событие %s пропущено", msg_schema.event_id)
-                    else:
-                        await invalidate_summary_cache()
-                    await self.consumer.commit()
+    async def is_healthy(self) -> bool:
+        await self.consumer.topics()
+        return True
 
-                except Exception:
-                    logger.exception("Ошибка обработки события Kafka со смещением %s", msg.offset)
-                    raise
+    async def run_loop(self, shutdown_event: asyncio.Event) -> None:
+        try:
+            while not shutdown_event.is_set():
+                messages = await self.consumer.getmany(timeout_ms=500, max_records=1)
+                for partition_messages in messages.values():
+                    for msg in partition_messages:
+                        try:
+                            msg_schema = PaymentEvent.model_validate(msg.value)
+                            async with session() as async_session:
+                                service = TransactionService(async_session)
+                                processed = await service.process_event(
+                                    event_id=msg_schema.event_id,
+                                    transaction_data=msg_schema.model_dump(
+                                        include={
+                                            "payment_id",
+                                            "amount",
+                                            "event_type",
+                                            "status",
+                                            "currency",
+                                        }
+                                    ),
+                                )
+                            if not processed:
+                                logger.warning("Повторное событие %s пропущено", msg_schema.event_id)
+                            else:
+                                await invalidate_summary_cache()
+                            await self.consumer.commit()
+                        except Exception:
+                            logger.exception("Ошибка обработки события Kafka со смещением %s", msg.offset)
+                            raise
+
+                        if shutdown_event.is_set():
+                            return
         except asyncio.CancelledError:
             raise
         except Exception:

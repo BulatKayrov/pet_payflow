@@ -41,6 +41,12 @@ services:
     depends_on:
       analytics-db:
         condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://localhost:8000/health/ready > /dev/null || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     networks:
       - kafka-net
 
