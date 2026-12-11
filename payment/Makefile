@@ -1,4 +1,4 @@
-.PHONY: run alembic downgrade test test-db-up test-db-down
+.PHONY: env run alembic downgrade test test-db-up test-db-down
 
 run:
 	cd src && poetry run uvicorn main:main_app --reload
@@ -25,3 +25,11 @@ test-db-up:
 
 test-db-down:
 	$(TEST_COMPOSE) down -v --remove-orphans
+
+
+env:
+	@if [ -f .env ]; then \
+		echo ".env уже существует"; \
+	else \
+		cp .env.example .env && echo ".env создан из .env.example"; \
+	fi
