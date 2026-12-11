@@ -35,7 +35,13 @@ class PaymentEventConsumer:
                         processed = await service.process_event(
                             event_id=msg_schema.event_id,
                             transaction_data=msg_schema.model_dump(
-                                include={"payment_id", "amount", "event_type"}
+                                include={
+                                    "payment_id",
+                                    "amount",
+                                    "event_type",
+                                    "status",
+                                    "currency",
+                                }
                             ),
                         )
                     if not processed:

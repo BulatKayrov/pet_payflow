@@ -12,6 +12,8 @@ class TransactionResponse(BaseModel):
     payment_id: UUID
     amount: Decimal
     event_type: str
+    status: str
+    currency: str
     created_at: datetime
     updated_at: datetime
     processed_at: datetime

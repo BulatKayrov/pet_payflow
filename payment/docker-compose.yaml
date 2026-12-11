@@ -29,6 +29,8 @@ services:
       timeout: 10s
       retries: 20
       start_period: 10s
+    networks:
+      - kafka-net
 
 
   postgres:
@@ -49,6 +51,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - kafka-net
 
 
   payment:
@@ -71,6 +75,9 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+    networks:
+      - kafka-net
+
 
 
   mock_provider:
@@ -80,3 +87,9 @@ services:
     command: ./run_mock.sh
     ports:
       - "9999:9999"
+    networks:
+      - kafka-net
+
+networks:
+  kafka-net:
+    external: true

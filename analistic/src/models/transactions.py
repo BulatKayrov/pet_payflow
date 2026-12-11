@@ -1,7 +1,7 @@
 from uuid import UUID, uuid4
 
 from decimal import Decimal
-from sqlalchemy import Numeric
+from sqlalchemy import Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base
@@ -19,3 +19,5 @@ class Transaction(DateTimeMixin, Base):
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(precision=12, scale=2))
     event_type: Mapped[str]
+    status: Mapped[str] = mapped_column(String(32), index=True)
+    currency: Mapped[str] = mapped_column(String(3), index=True)
