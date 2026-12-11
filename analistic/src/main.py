@@ -5,13 +5,19 @@ from fastapi.responses import RedirectResponse
 
 from api import router
 
-import asyncio as io
+import asyncio
+
+from consumer.payment_event_consumer import PaymentEventConsumer
 
 
 @asynccontextmanager
-async def lifespan():
-    # io.create_tasks()
+async def lifespan(app):
+    consumer = PaymentEventConsumer()
+    await consumer.start()
+    task = asyncio.create_task(consumer.run_loop())
     yield
+    task.cancel()
+    await consumer.stop()
 
 
 app = FastAPI(lifespan=lifespan)

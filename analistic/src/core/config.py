@@ -40,8 +40,9 @@ class Settings(BaseSettings):
             database=self.POSTGRES_DB,
         ).render_as_string(hide_password=False)
 
-    # # kafka
-    # BOOTSTRAP_SERVERS: str = "localhost:9092"
+    # kafka
+    BOOTSTRAP_SERVERS: str = "kafka:9092"
+    GROUP_ID: str = "payments"
     #
     # # logging
     # LOG_LEVEL: str = "INFO"
