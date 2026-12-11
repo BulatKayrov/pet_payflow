@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -28,6 +29,10 @@ class Settings(BaseSettings):
     POOL_RECYCLE: int = 1800
     POOL_PRE_PING: bool = True
     DB_DEBUG: bool = False
+
+    # Redis cache
+    REDIS_URL: str = "redis://localhost:6379/0"
+    SUMMARY_CACHE_TTL_SECONDS: int = Field(default=60, gt=0)
 
     @property
     def db_url(self):

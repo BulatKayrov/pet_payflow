@@ -8,6 +8,7 @@ from api import router
 import asyncio
 
 from consumer.payment_event_consumer import PaymentEventConsumer
+from core.redis_cache import close_redis
 
 
 @asynccontextmanager
@@ -18,6 +19,7 @@ async def lifespan(app):
     yield
     task.cancel()
     await consumer.stop()
+    await close_redis()
 
 
 app = FastAPI(lifespan=lifespan)

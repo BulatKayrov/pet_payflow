@@ -20,6 +20,12 @@ services:
     networks:
       - kafka-net
 
+  redis:
+    image: redis:7-alpine
+    container_name: analytics-redis
+    networks:
+      - kafka-net
+
   analytics:
     container_name: analytics-app
     build:
@@ -31,6 +37,7 @@ services:
       - ./.env
     environment:
       POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
     depends_on:
       analytics-db:
         condition: service_healthy

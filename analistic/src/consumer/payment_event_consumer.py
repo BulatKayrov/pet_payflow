@@ -5,6 +5,7 @@ import logging
 from aiokafka import AIOKafkaConsumer
 from core.config import settings
 from core.database_helper import session
+from core.redis_cache import invalidate_summary_cache
 from schemas.payment_event import PaymentEvent
 from services.transaction import TransactionService
 
@@ -45,16 +46,18 @@ class PaymentEventConsumer:
                             ),
                         )
                     if not processed:
-                        logger.warning("Skipping duplicate payment event %s", msg_schema.event_id)
+                        logger.warning("Повторное событие %s пропущено", msg_schema.event_id)
+                    else:
+                        await invalidate_summary_cache()
                     await self.consumer.commit()
 
                 except Exception:
-                    logger.exception("Failed to process payment event at offset %s", msg.offset)
+                    logger.exception("Ошибка обработки события Kafka со смещением %s", msg.offset)
                     raise
         except asyncio.CancelledError:
             raise
         except Exception:
-            logger.exception("Payment consumer failed")
+            logger.exception("Ошибка в цикле обработки Kafka-событий")
 
     async def stop(self):
         await self.consumer.stop()
