@@ -12,6 +12,7 @@ from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
+from sqlalchemy import text
 
 from core.config import settings
 from core.database_helper import get_session
@@ -31,6 +32,15 @@ async def test_engine(migrated_db):
     engine = create_async_engine(settings.db_url, poolclass=NullPool)
     yield engine
     await engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+async def clean_tables(test_engine):
+    async with test_engine.begin() as connection:
+        await connection.execute(text("TRUNCATE transactions, processed_events CASCADE"))
+    yield
+    async with test_engine.begin() as connection:
+        await connection.execute(text("TRUNCATE transactions, processed_events CASCADE"))
 
 
 @pytest.fixture

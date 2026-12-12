@@ -69,4 +69,7 @@ class SQLAlchemyAnalyticsRepository:
         return list(result.scalars().all())
 
     async def get_transaction(self, payment_id: UUID) -> Transaction | None:
-        return await self.session.get(Transaction, payment_id)
+        result = await self.session.execute(
+            select(Transaction).where(Transaction.payment_id == payment_id)
+        )
+        return result.scalar_one_or_none()

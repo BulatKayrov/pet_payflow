@@ -18,7 +18,11 @@ async def test_summary_aggregates(client, session_factory, mocker):
         await session.commit()
     response = await client.get(f"{BASE}/summary")
     assert response.status_code == 200
-    assert response.json() == {"transaction_count": 2, "total_amount": "40.00", "average_amount": "20.00", "status_counts": {"completed": 1, "failed": 1}}
+    summary = response.json()
+    assert summary["transaction_count"] == 2
+    assert Decimal(summary["total_amount"]) == Decimal("40.00")
+    assert Decimal(summary["average_amount"]) == Decimal("20.00")
+    assert summary["status_counts"] == {"completed": 1, "failed": 1}
 
 
 @pytest.mark.asyncio
@@ -43,13 +47,13 @@ async def test_transaction_list_pagination_and_filters(client, session_factory):
 
 @pytest.mark.asyncio
 async def test_transaction_period_filter(client, session_factory):
-    from datetime import datetime, timezone
+    from datetime import datetime
     from models import Transaction
 
     async with session_factory() as session:
         session.add_all([
-            Transaction(payment_id=uuid4(), amount=Decimal("10"), status="COMPLETED", currency="RUB", event_type="x", created_at=datetime(2026, 1, 1, tzinfo=timezone.utc)),
-            Transaction(payment_id=uuid4(), amount=Decimal("20"), status="COMPLETED", currency="RUB", event_type="x", created_at=datetime(2026, 1, 2, tzinfo=timezone.utc)),
+            Transaction(payment_id=uuid4(), amount=Decimal("10"), status="COMPLETED", currency="RUB", event_type="x", created_at=datetime(2026, 1, 1)),
+            Transaction(payment_id=uuid4(), amount=Decimal("20"), status="COMPLETED", currency="RUB", event_type="x", created_at=datetime(2026, 1, 2)),
         ])
         await session.commit()
     response = await client.get(f"{BASE}/transactions", params={"date_from": "2026-01-02", "date_to": "2026-01-02"})

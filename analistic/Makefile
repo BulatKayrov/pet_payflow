@@ -20,12 +20,13 @@ down:
 	docker compose down
 
 test: test-db-up
-	poetry run pytest -v $(args); status=$$?; \
+	poetry install --with dev --no-root --no-interaction; status=$$?; \
+	if [ $$status -eq 0 ]; then poetry run pytest -v $(args); status=$$?; fi; \
 	$(MAKE) --no-print-directory test-db-down; \
 	exit $$status
 
 test-db-up:
-	$(TEST_COMPOSE) up -d --wait || ($(TEST_COMPOSE) down -v --remove-orphans; exit 1)
+	$(TEST_COMPOSE) up -d --wait || ($(TEST_COMPOSE) down --remove-orphans; exit 1)
 
 test-db-down:
-	$(TEST_COMPOSE) down -v --remove-orphans
+	$(TEST_COMPOSE) down --remove-orphans

@@ -1,3 +1,5 @@
+name: analistic-test
+
 services:
   analytics-test-db:
     image: postgres:16-alpine
