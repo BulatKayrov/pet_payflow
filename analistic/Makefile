@@ -1,4 +1,7 @@
-.PHONY: env up down build
+.PHONY: env up down build test test-db-up test-db-down
+
+TEST_COMPOSE := docker compose -f docker-compose.test.yaml
+export TEST_POSTGRES_PORT ?= 55433
 
 env:
 	@if [ -f .env ]; then \
@@ -15,3 +18,14 @@ up:
 
 down:
 	docker compose down
+
+test: test-db-up
+	poetry run pytest -v $(args); status=$$?; \
+	$(MAKE) --no-print-directory test-db-down; \
+	exit $$status
+
+test-db-up:
+	$(TEST_COMPOSE) up -d --wait || ($(TEST_COMPOSE) down -v --remove-orphans; exit 1)
+
+test-db-down:
+	$(TEST_COMPOSE) down -v --remove-orphans
