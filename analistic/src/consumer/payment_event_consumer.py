@@ -59,7 +59,7 @@ class PaymentEventConsumer:
                             await self.consumer.commit()
                         except Exception:
                             logger.exception("Ошибка обработки события Kafka со смещением %s", msg.offset)
-                            raise
+                            continue
 
                         if shutdown_event.is_set():
                             return

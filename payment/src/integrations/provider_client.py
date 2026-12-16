@@ -98,8 +98,7 @@ class PaymentProviderClient:
             try:
                 response.raise_for_status()
                 log.info("provider.response_ok")
-                await service.update_status(uuid, False)
             except httpx.HTTPStatusError as exc:
                 log.warning("provider.response_error", retryable=is_retryable(exc))
-                await service.update_status(uuid, True)
                 raise
+            await service.update_status(uuid, False)
