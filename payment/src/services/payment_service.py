@@ -1,12 +1,10 @@
+from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from uuid import UUID
 
 import structlog
-from fastapi import HTTPException
-from sqlalchemy import update
-from sqlalchemy.exc import IntegrityError
+from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import status
 
 from api.v1.payment.schemas import CreatePayments, ResponsePayments
 from repositories.payments import SQLAlchemyPaymentRepository
@@ -26,22 +24,12 @@ class PaymentsService:
         self.repository = SQLAlchemyPaymentRepository(session=session)
         self.outbox_repo = SQLAlchemyOutboxRepository(session=session)
 
-    async def create_payment(self, data: CreatePayments) -> ResponsePayments:
-        try:
-            res = await self.repository.create(data)
-        except IntegrityError:
-            logger.warning(
-                "payment.duplicate_idempotency_key",
-                idempotency_key=data.idempotency_key,
-            )
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Чуваак, такой ключ уже есть. Го другой плиз",
-            )
-        await self.session.commit()
-        return ResponsePayments.model_validate(obj=res)
+    async def create_payment(self, data: CreatePayments) -> tuple[ResponsePayments, bool]:
+        async with self.session.begin():
+            payment, created = await self.repository.get_or_create(data)
+            return ResponsePayments.model_validate(payment), created
 
-    async def get_by_uuid(self, uuid: str) -> ResponsePayments:
+    async def get_by_uuid(self, uuid: UUID) -> ResponsePayments:
         res = await self.repository.get_payment_by_uuid(uuid)
         if not res:
             raise HTTPException(
@@ -49,9 +37,14 @@ class PaymentsService:
             )
         return ResponsePayments.model_validate(obj=res)
 
-    async def update_status(self, uuid: str, error: bool) -> None:
+    async def update_status(self, uuid: UUID, error: bool, claimed_at: datetime) -> None:
         async with self.session.begin():
-            payment_result = await self.repository.update_payment_status(uuid, error)
+            payment_result = await self.repository.update_payment_status(
+                uuid, error, claimed_at
+            )
+            if payment_result is None:
+                logger.info("payment.stale_result_ignored", payment_id=str(uuid))
+                return
             out_result = await self.outbox_repo.create(
                 event_type=(
                     PaymentType.payment_failed.value
@@ -64,11 +57,8 @@ class PaymentsService:
             )
         logger.info(
             "payment.status_updated",
-            payment_id=uuid,
+            payment_id=str(uuid),
             status=payment_result.status.value,
             outbox_event_id=str(out_result.uuid),
             event_type=out_result.event_type,
         )
-
-    async def get_all_obx(self):
-        return await self.outbox_repo.get_all()

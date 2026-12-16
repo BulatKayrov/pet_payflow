@@ -66,7 +66,8 @@ class CircuitBreaker:
                             f"Circuit Breaker '{self.name}' в OPEN"
                         )
                     self._set_state("HALF_OPEN", reason="recovery_timeout_elapsed")
-                if self.state == "HALF_OPEN":
+                is_probe = self.state == "HALF_OPEN"
+                if is_probe:
                     if self.probe_in_progress:
                         self.log.warning(
                             "circuit_breaker.call_rejected",
@@ -82,11 +83,17 @@ class CircuitBreaker:
                 result = await func(*args, **kwargs)
                 async with self.lock:
                     self.results.append(0)
-                    if self.state == "HALF_OPEN":
+                    if is_probe:
                         self.results.clear()
                         self.probe_in_progress = False
                         self._set_state("CLOSED", reason="probe_succeeded")
                 return result
+            except asyncio.CancelledError:
+                if is_probe:
+                    async with self.lock:
+                        self.probe_in_progress = False
+                        self.log.info("circuit_breaker.probe_cancelled")
+                raise
             except Exception as exc:
                 async with self.lock:
                     self.results.append(1)
@@ -98,12 +105,13 @@ class CircuitBreaker:
                         window=len(self.results),
                         minimum_requests=self.minimum_requests,
                     )
-                    if self.state == "HALF_OPEN":
+                    if is_probe:
                         self.last_failure_time = time.monotonic()
                         self.probe_in_progress = False
                         self._set_state("OPEN", reason="probe_failed")
                     elif (
-                        len(self.results) >= self.minimum_requests
+                        self.state == "CLOSED"
+                        and len(self.results) >= self.minimum_requests
                         and self.error_rate >= self.failure_threshold
                     ):
                         self.last_failure_time = time.monotonic()

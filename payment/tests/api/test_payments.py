@@ -1,5 +1,4 @@
 from decimal import Decimal
-from unittest.mock import ANY
 from uuid import UUID, uuid4
 
 import pytest
@@ -7,7 +6,7 @@ from sqlalchemy import func, select
 
 from core.database.models import Payments, StatusEnum
 
-URL = "/v1/payment"
+URL = "/api/v1/payments"
 
 
 async def count_payments(session_factory, **filters) -> int:
@@ -35,7 +34,7 @@ async def test_create_payment_happy_path(client, payment_payload, session_factor
     assert payment is not None
     assert payment.amount == Decimal("250.75")
 
-    provider_mock.assert_awaited_once_with(str(payment_id), ANY)
+    provider_mock.assert_awaited_once_with(str(payment_id))
 
 
 async def test_get_payment_by_id(client, payment_payload):
@@ -44,7 +43,7 @@ async def test_get_payment_by_id(client, payment_payload):
     response = await client.get(f"{URL}/{created['uuid']}")
 
     assert response.status_code == 200
-    assert response.json() == created
+    assert response.json() == {**created, "status": StatusEnum.COMPLETED}
 
 
 async def test_get_nonexistent_payment_returns_404(client):
@@ -63,7 +62,8 @@ async def test_same_idempotency_key_does_not_create_duplicate(
     second = await client.post(URL, json=payload)
 
     assert first.status_code == 201
-    assert second.status_code == 409
+    assert second.status_code == 200
+    assert second.json() == {**first.json(), "status": StatusEnum.COMPLETED}
     assert await count_payments(session_factory, idempotency_key="order-42") == 1
     # повторный запрос не уходит к провайдеру
     provider_mock.assert_awaited_once()

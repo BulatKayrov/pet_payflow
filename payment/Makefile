@@ -1,7 +1,7 @@
 .PHONY: env run alembic downgrade test test-db-up test-db-down
 
 run:
-	cd src && poetry run uvicorn main:main_app --reload
+	cd src && poetry run uvicorn main:app
 
 #--log-config ./fastapi_log_config.yaml
 

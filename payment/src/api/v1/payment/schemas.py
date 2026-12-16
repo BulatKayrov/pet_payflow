@@ -14,6 +14,8 @@ class Currency(StrEnum):
 
 
 class CreatePayments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     amount: Decimal = Field(
         gt=0,
         max_digits=12,
@@ -21,7 +23,6 @@ class CreatePayments(BaseModel):
         examples=["100.50"],
     )
     currency: Currency
-    status: StatusEnum
     description: str
     idempotency_key: str
 

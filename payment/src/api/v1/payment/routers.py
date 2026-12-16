@@ -1,8 +1,9 @@
-import structlog
-from fastapi import APIRouter, BackgroundTasks, status
+from uuid import UUID
 
-from integrations.circuit_breaker import CircuitBreakerOpenError
-from integrations.provider_client import PaymentProviderClient
+import structlog
+from fastapi import APIRouter, BackgroundTasks, Response, status
+
+from services.payment_processing import process_payment
 from .dependencies import payment_service
 from .schemas import CreatePayments, ResponsePayments
 
@@ -10,28 +11,23 @@ router = APIRouter()
 logger = structlog.get_logger(__name__)
 
 
-async def process_payment(uuid: str, service) -> None:
-    """Фоновая отправка платежа провайдеру (ретраи + Circuit Breaker внутри)."""
-    with structlog.contextvars.bound_contextvars(payment_id=uuid):
-        logger.info("payment.processing_started")
-        try:
-            await PaymentProviderClient.fetch_data(uuid, service)
-        except CircuitBreakerOpenError:
-            logger.error("payment.processing_rejected_by_circuit_breaker")
-        except Exception as exc:
-            logger.error("payment.processing_failed", error=exc.__class__.__name__)
-        else:
-            logger.info("payment.processing_finished")
-
-
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    responses={status.HTTP_200_OK: {"model": ResponsePayments, "description": "Платёж уже создан"}},
+)
 async def create_payment(
     data: CreatePayments,
     service: payment_service,
     background_tasks: BackgroundTasks,
+    response: Response,
 ) -> ResponsePayments:
-    """Принимаем платеж"""
-    res = await service.create_payment(data=data)
+    """Создаём платёж или возвращаем существующий по ключу идемпотентности."""
+    res, created = await service.create_payment(data=data)
+    if not created:
+        response.status_code = status.HTTP_200_OK
+        return res
+
     logger.info(
         "payment.created",
         payment_id=str(res.uuid),
@@ -39,16 +35,11 @@ async def create_payment(
         amount=str(res.amount),
         currency=res.currency,
     )
-    background_tasks.add_task(process_payment, str(res.uuid), service)
+    background_tasks.add_task(process_payment, res.uuid)
     return res
 
 
 @router.get("/{uuid}")
-async def get_payment(uuid: str, service: payment_service) -> ResponsePayments:
+async def get_payment(uuid: UUID, service: payment_service) -> ResponsePayments:
     """Возвращаем детали платежа"""
     return await service.get_by_uuid(uuid=uuid)
-
-
-@router.get("/outbox/records")
-async def get_outbox_records(service: payment_service):
-    return await service.get_all_obx()

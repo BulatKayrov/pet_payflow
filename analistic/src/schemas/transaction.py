@@ -14,6 +14,7 @@ class TransactionResponse(BaseModel):
     event_type: str
     status: str
     currency: str
+    event_timestamp: datetime
     created_at: datetime
     updated_at: datetime
     processed_at: datetime

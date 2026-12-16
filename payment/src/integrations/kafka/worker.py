@@ -20,9 +20,7 @@ class SchemaSendMessage(BaseModel):
     amount: Decimal
     currency: str
     status: str
-    timestamp: dt.datetime = Field(
-        default_factory=lambda: dt.datetime.now(dt.timezone.utc)
-    )
+    timestamp: dt.datetime
 
 
 class OutboxWorker:
@@ -58,6 +56,7 @@ class OutboxWorker:
                         message=SchemaSendMessage(
                             event_type=event.event_type,
                             event_id=event.uuid,
+                            timestamp=event.created_at.replace(tzinfo=dt.UTC),
                             payment_id=event.payload["uuid"],
                             amount=event.payload["amount"],
                             currency=event.payload["currency"],
