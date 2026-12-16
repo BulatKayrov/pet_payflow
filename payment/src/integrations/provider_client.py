@@ -14,14 +14,14 @@ from integrations.circuit_breaker import breaker
 
 logger = structlog.get_logger(__name__)
 
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 5
 
 
 def is_retryable(exc: Exception) -> bool:
     if isinstance(exc, (httpx.TimeoutException, httpx.TransportError)):
         return True
     if isinstance(exc, httpx.HTTPStatusError):
-        return exc.response.status_code in (429, 502, 503, 504)
+        return 500 <= exc.response.status_code < 600
     return False
 
 
