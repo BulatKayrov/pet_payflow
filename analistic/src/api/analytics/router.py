@@ -18,10 +18,10 @@ SessionDependency = Annotated[AsyncSession, Depends(get_session)]
 async def get_summary(
     session: SessionDependency,
     date_from: date | None = Query(
-        default=None, description="Начальная дата включительно"
+        default=None, description="Начальная дата события включительно (UTC)"
     ),
     date_to: date | None = Query(
-        default=None, description="Конечная дата включительно"
+        default=None, description="Конечная дата события включительно (UTC)"
     ),
     currency: str | None = Query(default=None, min_length=3, max_length=3),
 ):
@@ -40,10 +40,10 @@ async def list_transactions(
     status: str | None = Query(default=None),
     currency: str | None = Query(default=None, min_length=3, max_length=3),
     date_from: date | None = Query(
-        default=None, description="Начальная дата включительно"
+        default=None, description="Начальная дата события включительно (UTC)"
     ),
     date_to: date | None = Query(
-        default=None, description="Конечная дата включительно"
+        default=None, description="Конечная дата события включительно (UTC)"
     ),
 ):
     if date_from and date_to and date_from > date_to:

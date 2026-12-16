@@ -13,10 +13,6 @@ class SQLAlchemyOutboxRepository:
         await self.session.flush()
         return record
 
-    async def get_all(self):
-        res = (await self.session.execute(select(OutboxEvents))).scalars().all()
-        return res
-
     async def get_unpublished(self):
         stmt = (
             select(OutboxEvents)

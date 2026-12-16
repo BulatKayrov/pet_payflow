@@ -1,4 +1,4 @@
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -15,11 +15,11 @@ class SQLAlchemyAnalyticsRepository:
     def _filters(date_from: date | None, date_to: date | None, currency: str | None):
         filters = []
         if date_from is not None:
-            filters.append(Transaction.created_at >= datetime.combine(date_from, time.min))
+            start = datetime.combine(date_from, time.min, tzinfo=UTC)
+            filters.append(Transaction.event_timestamp >= start)
         if date_to is not None:
-            filters.append(
-                Transaction.created_at < datetime.combine(date_to + timedelta(days=1), time.min)
-            )
+            end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=UTC)
+            filters.append(Transaction.event_timestamp < end)
         if currency is not None:
             filters.append(func.upper(Transaction.currency) == currency.upper())
         return filters
@@ -62,7 +62,7 @@ class SQLAlchemyAnalyticsRepository:
         result = await self.session.execute(
             select(Transaction)
             .where(*filters)
-            .order_by(Transaction.created_at.desc(), Transaction.payment_id)
+            .order_by(Transaction.event_timestamp.desc(), Transaction.payment_id)
             .limit(limit)
             .offset(offset)
         )

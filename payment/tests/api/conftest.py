@@ -43,9 +43,10 @@ async def clean_tables(engine):
 
 
 @pytest.fixture
-def provider_mock(mocker) -> AsyncMock:
+def provider_mock(mocker, session_factory) -> AsyncMock:
+    mocker.patch("services.payment_processing.session_factory", session_factory)
     return mocker.patch(
-        "api.v1.payment.routers.PaymentProviderClient.fetch_data",
+        "services.payment_processing.PaymentProviderClient.fetch_data",
         new_callable=AsyncMock,
     )
 
@@ -69,7 +70,6 @@ def payment_payload():
         data = {
             "amount": "100.50",
             "currency": "RUB",
-            "status": "PENDING",
             "description": "test payment",
             "idempotency_key": uuid4().hex,
         }

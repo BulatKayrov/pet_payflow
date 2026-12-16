@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
 
@@ -12,8 +13,8 @@ async def test_summary_aggregates(client, session_factory, mocker):
 
     async with session_factory() as session:
         session.add_all([
-            Transaction(payment_id=uuid4(), amount=Decimal("10.00"), status="COMPLETED", currency="RUB", event_type="payment.completed"),
-            Transaction(payment_id=uuid4(), amount=Decimal("30.00"), status="FAILED", currency="RUB", event_type="payment.failed"),
+            Transaction(payment_id=uuid4(), amount=Decimal("10.00"), status="COMPLETED", currency="RUB", event_type="payment.completed", event_timestamp=datetime.now(UTC)),
+            Transaction(payment_id=uuid4(), amount=Decimal("30.00"), status="FAILED", currency="RUB", event_type="payment.failed", event_timestamp=datetime.now(UTC)),
         ])
         await session.commit()
     response = await client.get(f"{BASE}/summary")
@@ -32,9 +33,9 @@ async def test_transaction_list_pagination_and_filters(client, session_factory):
     ids = [uuid4() for _ in range(3)]
     async with session_factory() as session:
         session.add_all([
-            Transaction(payment_id=ids[0], amount=Decimal("10.00"), status="COMPLETED", currency="RUB", event_type="payment.completed"),
-            Transaction(payment_id=ids[1], amount=Decimal("20.00"), status="FAILED", currency="RUB", event_type="payment.failed"),
-            Transaction(payment_id=ids[2], amount=Decimal("30.00"), status="COMPLETED", currency="USD", event_type="payment.completed"),
+            Transaction(payment_id=ids[0], amount=Decimal("10.00"), status="COMPLETED", currency="RUB", event_type="payment.completed", event_timestamp=datetime.now(UTC)),
+            Transaction(payment_id=ids[1], amount=Decimal("20.00"), status="FAILED", currency="RUB", event_type="payment.failed", event_timestamp=datetime.now(UTC)),
+            Transaction(payment_id=ids[2], amount=Decimal("30.00"), status="COMPLETED", currency="USD", event_type="payment.completed", event_timestamp=datetime.now(UTC)),
         ])
         await session.commit()
     page = await client.get(f"{BASE}/transactions", params={"limit": 1, "offset": 1})
@@ -47,13 +48,12 @@ async def test_transaction_list_pagination_and_filters(client, session_factory):
 
 @pytest.mark.asyncio
 async def test_transaction_period_filter(client, session_factory):
-    from datetime import datetime
     from models import Transaction
 
     async with session_factory() as session:
         session.add_all([
-            Transaction(payment_id=uuid4(), amount=Decimal("10"), status="COMPLETED", currency="RUB", event_type="x", created_at=datetime(2026, 1, 1)),
-            Transaction(payment_id=uuid4(), amount=Decimal("20"), status="COMPLETED", currency="RUB", event_type="x", created_at=datetime(2026, 1, 2)),
+            Transaction(payment_id=uuid4(), amount=Decimal("10"), status="COMPLETED", currency="RUB", event_type="x", event_timestamp=datetime(2026, 1, 1, tzinfo=UTC)),
+            Transaction(payment_id=uuid4(), amount=Decimal("20"), status="COMPLETED", currency="RUB", event_type="x", event_timestamp=datetime(2026, 1, 2, tzinfo=UTC)),
         ])
         await session.commit()
     response = await client.get(f"{BASE}/transactions", params={"date_from": "2026-01-02", "date_to": "2026-01-02"})

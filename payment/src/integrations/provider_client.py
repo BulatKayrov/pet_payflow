@@ -14,14 +14,14 @@ from integrations.circuit_breaker import breaker
 
 logger = structlog.get_logger(__name__)
 
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 5
 
 
 def is_retryable(exc: Exception) -> bool:
     if isinstance(exc, (httpx.TimeoutException, httpx.TransportError)):
         return True
     if isinstance(exc, httpx.HTTPStatusError):
-        return exc.response.status_code in (429, 502, 503, 504)
+        return 500 <= exc.response.status_code < 600
     return False
 
 
@@ -77,11 +77,13 @@ class PaymentProviderClient:
         before_sleep=_log_retry,
         retry_error_callback=_log_retries_exhausted,
     )
-    async def fetch_data(cls, uuid: str, service):
+    async def fetch_data(cls, uuid: str) -> None:
         async with httpx.AsyncClient() as client:
             started = time.perf_counter()
             try:
-                response = await client.post(url=cls.url, timeout=5)
+                response = await client.post(
+                    url=cls.url, headers={"Idempotency-Key": uuid}, timeout=5
+                )
             except httpx.HTTPError as exc:
                 logger.warning(
                     "provider.request_failed",
@@ -98,8 +100,6 @@ class PaymentProviderClient:
             try:
                 response.raise_for_status()
                 log.info("provider.response_ok")
-                await service.update_status(uuid, False)
             except httpx.HTTPStatusError as exc:
                 log.warning("provider.response_error", retryable=is_retryable(exc))
-                await service.update_status(uuid, True)
                 raise

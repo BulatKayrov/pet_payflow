@@ -36,7 +36,7 @@ class AnalyticsService:
         cached_summary = None
         try:
             version = await redis_client.get(SUMMARY_CACHE_VERSION_KEY) or "0"
-            cache_key = f"analytics:summary:v{version}:{parameters_hash}"
+            cache_key = f"analytics:summary:event-time:v{version}:{parameters_hash}"
             cached_summary = await redis_client.get(cache_key)
         except RedisError:
             cache_key = None

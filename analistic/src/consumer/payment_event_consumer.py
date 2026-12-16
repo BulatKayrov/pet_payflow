@@ -42,15 +42,7 @@ class PaymentEventConsumer:
                                 service = TransactionService(async_session)
                                 processed = await service.process_event(
                                     event_id=msg_schema.event_id,
-                                    transaction_data=msg_schema.model_dump(
-                                        include={
-                                            "payment_id",
-                                            "amount",
-                                            "event_type",
-                                            "status",
-                                            "currency",
-                                        }
-                                    ),
+                                    transaction_data=msg_schema.transaction_data(),
                                 )
                             if not processed:
                                 logger.warning("Повторное событие %s пропущено", msg_schema.event_id)
@@ -59,7 +51,7 @@ class PaymentEventConsumer:
                             await self.consumer.commit()
                         except Exception:
                             logger.exception("Ошибка обработки события Kafka со смещением %s", msg.offset)
-                            raise
+                            continue
 
                         if shutdown_event.is_set():
                             return

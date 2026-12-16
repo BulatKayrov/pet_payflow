@@ -7,6 +7,7 @@ import pytest
 from redis.exceptions import RedisError
 
 from models import Transaction
+from schemas.payment_event import PaymentEvent
 from services.analytics import AnalyticsService
 
 
@@ -31,7 +32,7 @@ async def test_new_event_invalidates_summary_cache(db_session, mock_redis, payme
     from services.transaction import TransactionService
 
     payload = payment_event()
-    await TransactionService(db_session).process_event(payload["event_id"], {key: payload[key] for key in ("payment_id", "amount", "event_type", "status", "currency")})
+    await TransactionService(db_session).process_event(payload["event_id"], PaymentEvent.model_validate(payload).transaction_data())
     await invalidate_summary_cache()
     mock_redis.incr.assert_awaited_once()
 

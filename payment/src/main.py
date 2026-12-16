@@ -18,6 +18,7 @@ from api import router  # noqa: E402
 from core.database.helper import session  # noqa: E402
 from integrations.kafka.producer import KafkaProducer  # noqa: E402
 from integrations.kafka.worker import OutboxWorker  # noqa: E402
+from services.payment_processing import recover_payments  # noqa: E402
 
 logger = structlog.get_logger(__name__)
 
@@ -63,21 +64,21 @@ async def lifespan(app):
         kafka=kafka,
     )
 
-    task = asyncio.create_task(worker.run())
-
+    tasks = [
+        asyncio.create_task(worker.run(), name="outbox"),
+        asyncio.create_task(recover_payments(), name="payment-recovery"),
+    ]
     app.state.kafka = kafka
     logger.info("app.started")
-    yield
-    logger.info("app.stopping")
-    task.cancel()
-
     try:
-        await task
-    except asyncio.CancelledError:
-        pass
-
-    await kafka.stop()
-    logger.info("app.stopped")
+        yield
+    finally:
+        logger.info("app.stopping")
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await kafka.stop()
+        logger.info("app.stopped")
 
 
 app = FastAPI(lifespan=lifespan)

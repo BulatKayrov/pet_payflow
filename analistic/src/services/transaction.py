@@ -12,7 +12,7 @@ class TransactionService:
         if await self.processed_events_repo.exists(event_id):
             return False
 
-        await self.transaction_repo.create(transaction_data)
+        await self.transaction_repo.upsert(transaction_data)
         await self.processed_events_repo.create(event_id)
         await self.session.commit()
         return True

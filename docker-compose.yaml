@@ -1,0 +1,6 @@
+name: pet-payflow
+
+include:
+  - ./kafka.compose.yaml
+  - ./payment/services.compose.yaml
+  - ./analistic/services.compose.yaml
